@@ -1,0 +1,121 @@
+# =============================================================================
+# KarSetu — local development stack (Docker Compose v2)
+#
+#   docker compose up --build
+#   docker compose exec api alembic upgrade head
+#
+# Services: postgres · redis · minio (+ createbuckets init) · api · worker (stub)
+#
+# NOTE: MinIO here is LOCAL DEVELOPMENT / TEST infrastructure ONLY. Production
+# uses a managed S3-compatible object store in an India region — never MinIO.
+# =============================================================================
+
+name: karsetu
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-karsetu}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-karsetu_local_pw}
+      POSTGRES_DB: ${POSTGRES_DB:-karsetu}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-karsetu} -d ${POSTGRES_DB:-karsetu}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    # Cache/broker only — persistence disabled for local dev.
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-karsetu_minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-karsetu_minio_pw}
+    ports:
+      - "9000:9000"   # S3 API
+      - "9001:9001"   # web console
+    volumes:
+      - minio-data:/data
+
+  # One-shot init: waits for MinIO, creates the private bucket, exits.
+  # Also acts as a readiness gate for the API (service_completed_successfully).
+  createbuckets:
+    image: minio/mc:latest
+    depends_on:
+      minio:
+        condition: service_started
+    environment:
+      MC_HOST_local: "http://${MINIO_ROOT_USER:-karsetu_minio}:${MINIO_ROOT_PASSWORD:-karsetu_minio_pw}@minio:9000"
+      STORAGE_BUCKET: ${STORAGE_BUCKET:-karsetu-local}
+    entrypoint: >
+      /bin/sh -c "
+      until mc ls local >/dev/null 2>&1; do echo 'waiting for minio...'; sleep 2; done;
+      mc mb --ignore-existing local/$$STORAGE_BUCKET;
+      mc anonymous set none local/$$STORAGE_BUCKET;
+      echo 'minio bucket ready';
+      "
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    env_file:
+      - .env
+    environment:
+      # Container-internal service addresses override .env host values.
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-karsetu}:${POSTGRES_PASSWORD:-karsetu_local_pw}@postgres:5432/${POSTGRES_DB:-karsetu}
+      REDIS_URL: redis://redis:6379/0
+      STORAGE_ENDPOINT_URL: http://minio:9000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      createbuckets:
+        condition: service_completed_successfully
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+
+  # Background worker — PLACEHOLDER for P0. The job/queue framework is deferred
+  # to a later phase; this container exists so the two-deployable topology is
+  # exercised locally. It runs the same image as the API.
+  worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    command: ["python", "-m", "app.worker_stub"]
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-karsetu}:${POSTGRES_PASSWORD:-karsetu_local_pw}@postgres:5432/${POSTGRES_DB:-karsetu}
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./backend:/app
+
+volumes:
+  pgdata:
+  minio-data:

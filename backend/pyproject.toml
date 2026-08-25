@@ -1,0 +1,190 @@
+# =============================================================================
+# KarSetu backend — project metadata, dependencies, and tooling configuration.
+#
+# Dependencies are pinned to compatible-release lines (~=) for reproducibility.
+# CI additionally generates a fully hash-locked file; see .github/workflows.
+# =============================================================================
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "karsetu-backend"
+version = "0.0.0"
+description = "KarSetu — GST ITC reconciliation & risk-intelligence platform (backend)"
+requires-python = ">=3.11"
+readme = "README.md"
+
+dependencies = [
+    "fastapi~=0.115.0",
+    "uvicorn[standard]~=0.32.0",
+    "pydantic~=2.9",
+    "pydantic-settings~=2.6",
+    "email-validator~=2.2",
+    "SQLAlchemy~=2.0.36",
+    "alembic~=1.14",
+    "psycopg[binary]~=3.2",
+    "redis~=5.2",
+    "argon2-cffi~=23.1",
+    "pyotp~=2.9",
+    "boto3~=1.35",
+    "structlog~=24.4",
+    "python-multipart~=0.0.12",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest~=8.3",
+    "pytest-cov~=6.0",
+    "hypothesis~=6.115",
+    "httpx~=0.27",
+    "ruff~=0.8.0",
+    "mypy~=1.13",
+    "import-linter~=2.1",
+    "pip-audit~=2.7",
+    "boto3-stubs[s3]~=1.35",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["app*"]
+
+# ---------------------------------------------------------------------------
+# Ruff — linter + formatter
+# ---------------------------------------------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["migrations/versions"]
+
+[tool.ruff.lint]
+select = [
+    "E", "F",      # pycodestyle + pyflakes
+    "I",           # isort
+    "UP",          # pyupgrade
+    "B",           # flake8-bugbear
+    "C4",          # comprehensions
+    "SIM",         # simplify
+    "RUF",         # ruff-specific
+    "ASYNC",       # async pitfalls
+    "S",           # bandit (security)
+    "PL",          # pylint subset
+]
+ignore = [
+    "PLR0913",     # too many arguments (acceptable for explicit ctors)
+    "S101",        # asserts — allowed in tests (see per-file-ignores)
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "PLR2004"]  # asserts + test creds + magic values
+"migrations/**" = ["E402", "F401"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
+
+# ---------------------------------------------------------------------------
+# mypy — strict static typing
+# ---------------------------------------------------------------------------
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unused_configs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+disallow_any_generics = true
+plugins = ["pydantic.mypy"]
+exclude = ['^migrations/']
+
+[[tool.mypy.overrides]]
+module = ["pyotp.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["alembic.*"]
+disallow_untyped_defs = false
+
+# ---------------------------------------------------------------------------
+# pytest
+# ---------------------------------------------------------------------------
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "unit: pure unit tests (no external services)",
+    "integration: requires a real PostgreSQL/Redis (DATABASE_URL/REDIS_URL)",
+    "e2e: end-to-end API tests",
+    "guardrail: release-blocking invariant tests (money, isolation, audit)",
+    "slow: long-running tests",
+]
+filterwarnings = ["error::DeprecationWarning"]
+
+# ---------------------------------------------------------------------------
+# coverage
+# ---------------------------------------------------------------------------
+[tool.coverage.run]
+source = ["app"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+
+# ---------------------------------------------------------------------------
+# import-linter — module-boundary enforcement
+#   Run with:  lint-imports
+#   (Static import graph; runs in CI where dependencies are installed.)
+# ---------------------------------------------------------------------------
+[tool.importlinter]
+root_package = "app"
+
+[[tool.importlinter.contracts]]
+name = "top-level layering: api -> auth -> platform (platform is the dependency root)"
+type = "layers"
+layers = [
+    "app.api",
+    "app.auth",
+    "app.platform",
+]
+
+[[tool.importlinter.contracts]]
+name = "within auth: router -> service -> infra -> domain"
+type = "layers"
+layers = [
+    "app.auth.router",
+    "app.auth.service",
+    "app.auth.infra",
+    "app.auth.domain",
+]
+
+[[tool.importlinter.contracts]]
+name = "domain layer is pure (no framework/infra imports)"
+type = "forbidden"
+source_modules = [
+    "app.auth.domain",
+    "app.platform.money",
+    "app.platform.ids",
+    "app.platform.clock",
+]
+forbidden_modules = [
+    "fastapi",
+    "starlette",
+    "sqlalchemy",
+    "alembic",
+    "redis",
+    "boto3",
+    "psycopg",
+]
+
+[[tool.importlinter.contracts]]
+name = "domain must not import the api/service/infra layers of its own module"
+type = "forbidden"
+source_modules = ["app.auth.domain"]
+forbidden_modules = [
+    "app.api",
+    "app.auth.router",
+    "app.auth.deps",
+    "app.auth.schemas",
+    "app.auth.service",
+    "app.auth.infra",
+]

@@ -1,0 +1,193 @@
+# =============================================================================
+# KarSetu — Continuous Integration
+#
+# Three independent jobs run on every push to main and every pull request:
+#
+#   backend   lint (ruff) · format check · strict types (mypy) · module
+#             boundaries (import-linter) · migration smoke · guardrail
+#             invariants · full pytest suite against a real PostgreSQL + Redis
+#   security  dependency vulnerability scan (pip-audit)
+#   frontend  lint · strict typecheck · production build · vitest
+#
+# The DB-backed backend tests self-migrate via Alembic and require DATABASE_URL;
+# without it they skip, so CI is the tier that actually exercises RLS, triggers,
+# and the money/tenant/audit guardrails.
+# =============================================================================
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Read-only token (this workflow neither writes to the repo nor publishes).
+permissions:
+  contents: read
+
+# A newer push to the same ref cancels an in-flight run for it.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Backend: quality gates + the full test suite against real services.
+  # ---------------------------------------------------------------------------
+  backend:
+    name: Backend (lint · types · imports · tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    services:
+      # Versions mirror docker-compose.yml so CI matches local dev.
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: karsetu
+          POSTGRES_PASSWORD: karsetu_local_pw
+          POSTGRES_DB: karsetu
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U karsetu -d karsetu"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+
+    env:
+      # localhost because service ports are published to the runner host.
+      DATABASE_URL: postgresql+psycopg://karsetu:karsetu_local_pw@localhost:5432/karsetu
+      REDIS_URL: redis://localhost:6379/0
+      APP_ENV: test
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+
+      - name: Install backend (with dev extras)
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Ruff lint
+        run: ruff check .
+
+      - name: Ruff format check
+        run: ruff format --check .
+
+      - name: Static types (mypy --strict)
+        run: mypy app
+
+      - name: Module boundaries (import-linter)
+        run: lint-imports
+
+      - name: Apply migrations (smoke)
+        run: alembic upgrade head
+
+      # Release-blocking invariants, run first for fast, unmistakable signal.
+      - name: Guardrails (money · tenant isolation · audit immutability)
+        run: pytest -m guardrail
+
+      - name: Full test suite (unit · integration · e2e · guardrails)
+        run: pytest --cov=app --cov-report=term-missing --cov-report=xml
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage
+          path: backend/coverage.xml
+          if-no-files-found: ignore
+
+  # ---------------------------------------------------------------------------
+  # Security: fail the build on a known-vulnerable dependency.
+  # Isolated from `backend` so a new advisory and a test failure never mask
+  # each other. `--skip-editable` ignores the local (unversioned) app package.
+  # ---------------------------------------------------------------------------
+  security:
+    name: Dependency scan (pip-audit)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+
+      - name: Install backend (with dev extras)
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Audit installed dependencies
+        run: pip-audit --skip-editable
+
+  # ---------------------------------------------------------------------------
+  # Frontend: lint, strict typecheck, production build, and unit tests.
+  # No lockfile is committed yet, so we use `npm install` (not `npm ci`);
+  # switch to `npm ci` once package-lock.json lands.
+  # ---------------------------------------------------------------------------
+  frontend:
+    name: Frontend (lint · types · build · tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Cache npm downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ hashFiles('frontend/package.json') }}
+          restore-keys: |
+            npm-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Build
+        run: npm run build
+
+      - name: Unit tests (vitest)
+        run: npm run test
