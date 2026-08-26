@@ -35,7 +35,7 @@ USER_ID_GUC = "app.current_user_id"
 _SET_CONFIG = text("SELECT set_config(:key, :value, true)")
 
 
-def apply_rls_guc(connection: "Connection", principal: PrincipalContext) -> None:
+def apply_rls_guc(connection: Connection, principal: PrincipalContext) -> None:
     """Push the principal into transaction-local session settings.
 
     Must be called inside an open transaction (``is_local => true`` requires one). The values
@@ -48,7 +48,7 @@ def apply_rls_guc(connection: "Connection", principal: PrincipalContext) -> None
     )
 
 
-def clear_rls_guc(connection: "Connection") -> None:
+def clear_rls_guc(connection: Connection) -> None:
     """Explicitly blank the settings. Rarely needed — ``SET LOCAL`` resets at transaction end —
     but useful for tests that reuse a connection across logical scopes."""
     connection.execute(_SET_CONFIG, {"key": ORG_IDS_GUC, "value": ""})

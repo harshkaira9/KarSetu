@@ -37,9 +37,7 @@ def get_auth_service(request: Request, db: DbSession = Depends(get_db)) -> AuthS
     return AuthService(db, session_ttl_seconds=settings.session_ttl_seconds)
 
 
-def get_current_user(
-    request: Request, service: AuthService = Depends(get_auth_service)
-) -> User:
+def get_current_user(request: Request, service: AuthService = Depends(get_auth_service)) -> User:
     cookie_name = request.app.state.settings.session_cookie_name
     token = request.cookies.get(cookie_name)
     user = service.authenticate_session(token) if token else None

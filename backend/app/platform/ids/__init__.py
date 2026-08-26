@@ -2,4 +2,4 @@
 
 from app.platform.ids.ids import new_correlation_id, new_id, new_id_str, new_uuid7
 
-__all__ = ["new_id", "new_id_str", "new_uuid7", "new_correlation_id"]
+__all__ = ["new_correlation_id", "new_id", "new_id_str", "new_uuid7"]

@@ -28,7 +28,7 @@ class MoneyType(TypeDecorator[Money]):
     impl = BigInteger
     cache_ok = True
 
-    def process_bind_param(self, value: object, dialect: "Dialect") -> int | None:
+    def process_bind_param(self, value: object, dialect: Dialect) -> int | None:
         if value is None:
             return None
         if isinstance(value, Money):
@@ -37,11 +37,9 @@ class MoneyType(TypeDecorator[Money]):
             raise TypeError("bool is not a valid money value")
         if isinstance(value, int):
             return value
-        raise TypeError(
-            f"MoneyType expects Money or int paise, got {type(value).__name__!r}"
-        )
+        raise TypeError(f"MoneyType expects Money or int paise, got {type(value).__name__!r}")
 
-    def process_result_value(self, value: object, dialect: "Dialect") -> Money | None:
+    def process_result_value(self, value: object, dialect: Dialect) -> Money | None:
         if value is None:
             return None
         return Money(int(value))

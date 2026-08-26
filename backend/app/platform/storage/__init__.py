@@ -11,11 +11,11 @@ from app.platform.storage.memory import InMemoryObjectStore
 from app.platform.storage.s3 import S3ObjectStore
 
 __all__ = [
-    "ObjectStore",
-    "StoredObject",
-    "ObjectStoreError",
-    "ObjectNotFoundError",
     "InMemoryObjectStore",
+    "ObjectNotFoundError",
+    "ObjectStore",
+    "ObjectStoreError",
     "S3ObjectStore",
+    "StoredObject",
     "build_object_store",
 ]

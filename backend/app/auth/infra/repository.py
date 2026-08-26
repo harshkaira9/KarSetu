@@ -46,9 +46,7 @@ class SessionRepository:
         return self.session.scalars(stmt).first()
 
     def list_active_for_user(self, user_id: uuid.UUID) -> Sequence[Session]:
-        stmt = select(Session).where(
-            Session.user_id == user_id, Session.revoked_at.is_(None)
-        )
+        stmt = select(Session).where(Session.user_id == user_id, Session.revoked_at.is_(None))
         return self.session.scalars(stmt).all()
 
 

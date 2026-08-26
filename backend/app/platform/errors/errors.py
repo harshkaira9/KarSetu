@@ -26,7 +26,9 @@ class KarSetuError(Exception):
     code: str = "error"
     http_status: int = 500
 
-    def __init__(self, message: str | None = None, *, details: dict[str, Any] | None = None) -> None:
+    def __init__(
+        self, message: str | None = None, *, details: dict[str, Any] | None = None
+    ) -> None:
         self.message = message or self.__class__.__doc__ or self.code
         self.details: dict[str, Any] = details or {}
         super().__init__(self.message)

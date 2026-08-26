@@ -47,9 +47,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.RECON_READ,
         }
     ),
-    Role.MEMBER: frozenset(
-        {Permission.USER_READ, Permission.ORG_READ, Permission.RECON_READ}
-    ),
+    Role.MEMBER: frozenset({Permission.USER_READ, Permission.ORG_READ, Permission.RECON_READ}),
     Role.VIEWER: frozenset({Permission.USER_READ, Permission.ORG_READ}),
 }
 

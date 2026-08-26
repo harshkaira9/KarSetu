@@ -10,12 +10,12 @@ from app.platform.logging.setup import (
 )
 
 __all__ = [
-    "configure_logging",
-    "get_logger",
-    "bind_correlation_id",
-    "get_correlation_id",
-    "clear_correlation_id",
-    "redact_mapping",
-    "is_sensitive_key",
     "REDACTED",
+    "bind_correlation_id",
+    "clear_correlation_id",
+    "configure_logging",
+    "get_correlation_id",
+    "get_logger",
+    "is_sensitive_key",
+    "redact_mapping",
 ]

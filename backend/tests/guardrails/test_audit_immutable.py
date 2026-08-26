@@ -41,30 +41,48 @@ def _insert_one(session_factory: sessionmaker[Session]) -> uuid.UUID:
 
 def test_audit_insert_is_allowed(session_factory: sessionmaker[Session]) -> None:
     _insert_one(session_factory)
+
     with global_transaction(session_factory) as session:
-        count = session.execute(select(func.count()).select_from(AuditLog)).scalar_one()
+        count = session.execute(
+            select(func.count()).select_from(AuditLog)
+        ).scalar_one()
+
     assert count == 1
 
 
 def test_audit_update_is_rejected(session_factory: sessionmaker[Session]) -> None:
     audit_id = _insert_one(session_factory)
-    with pytest.raises(DBAPIError) as excinfo:  # noqa: PT012 -- statement must be in the block
-        with global_transaction(session_factory) as session:
-            session.execute(
-                text("UPDATE audit_logs SET action = :a WHERE id = :i"),
-                {"a": "tampered", "i": audit_id},
-            )
+
+    with (
+        pytest.raises(DBAPIError) as excinfo,
+        global_transaction(session_factory) as session,
+    ):
+        session.execute(
+            text("UPDATE audit_logs SET action = :a WHERE id = :i"),
+            {"a": "tampered", "i": audit_id},
+        )
+
     assert "append-only" in str(excinfo.value).lower()
 
 
 def test_audit_delete_is_rejected(session_factory: sessionmaker[Session]) -> None:
     audit_id = _insert_one(session_factory)
-    with pytest.raises(DBAPIError) as excinfo:  # noqa: PT012 -- statement must be in the block
-        with global_transaction(session_factory) as session:
-            session.execute(text("DELETE FROM audit_logs WHERE id = :i"), {"i": audit_id})
+
+    with (
+        pytest.raises(DBAPIError) as excinfo,
+        global_transaction(session_factory) as session,
+    ):
+        session.execute(
+            text("DELETE FROM audit_logs WHERE id = :i"),
+            {"i": audit_id},
+        )
+
     assert "append-only" in str(excinfo.value).lower()
 
     # And the row is still there.
     with global_transaction(session_factory) as session:
-        count = session.execute(select(func.count()).select_from(AuditLog)).scalar_one()
+        count = session.execute(
+            select(func.count()).select_from(AuditLog)
+        ).scalar_one()
+
     assert count == 1

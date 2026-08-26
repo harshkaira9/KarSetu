@@ -54,7 +54,7 @@ def _redact_container(value: Any, *, _depth: int = 0) -> Any:
         return value
     if isinstance(value, dict):
         return {k: redact_value(str(k), v, _depth=_depth + 1) for k, v in value.items()}
-    if isinstance(value, (list, tuple)):
+    if isinstance(value, list | tuple):
         redacted = [_redact_container(v, _depth=_depth + 1) for v in value]
         return type(value)(redacted)
     return value

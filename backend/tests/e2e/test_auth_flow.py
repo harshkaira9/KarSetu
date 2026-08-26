@@ -27,7 +27,7 @@ def _unique_email() -> str:
     return f"user-{uuid.uuid4().hex[:12]}@example.com"
 
 
-def test_register_login_me_logout_flow(api_client: "TestClient") -> None:
+def test_register_login_me_logout_flow(api_client: TestClient) -> None:
     email = _unique_email()
 
     # Register -> 201 with the created user; no session is issued yet.
@@ -64,15 +64,13 @@ def test_register_login_me_logout_flow(api_client: "TestClient") -> None:
     assert r.status_code == 401, r.text
 
 
-def test_login_with_wrong_password_is_unauthorized(api_client: "TestClient") -> None:
+def test_login_with_wrong_password_is_unauthorized(api_client: TestClient) -> None:
     email = _unique_email()
     api_client.post(
         "/v1/auth/register", json={"email": email, "password": _PASSWORD}
     ).raise_for_status()
 
-    r = api_client.post(
-        "/v1/auth/login", json={"email": email, "password": "wrong-" + _PASSWORD}
-    )
+    r = api_client.post("/v1/auth/login", json={"email": email, "password": "wrong-" + _PASSWORD})
     assert r.status_code == 401
     problem = r.json()
     assert problem["status"] == 401
@@ -81,14 +79,14 @@ def test_login_with_wrong_password_is_unauthorized(api_client: "TestClient") -> 
     assert api_client.cookies.get("karsetu_session") is None
 
 
-def test_me_without_session_is_unauthorized(api_client: "TestClient") -> None:
+def test_me_without_session_is_unauthorized(api_client: TestClient) -> None:
     r = api_client.get("/v1/auth/me")
     assert r.status_code == 401
     assert r.headers["content-type"].startswith("application/problem+json")
     assert r.json()["code"] == "authentication_required"
 
 
-def test_duplicate_registration_conflicts(api_client: "TestClient") -> None:
+def test_duplicate_registration_conflicts(api_client: TestClient) -> None:
     email = _unique_email()
     first = api_client.post("/v1/auth/register", json={"email": email, "password": _PASSWORD})
     assert first.status_code == 201
@@ -98,7 +96,7 @@ def test_duplicate_registration_conflicts(api_client: "TestClient") -> None:
     assert second.json()["code"] == "conflict"
 
 
-def test_registration_rejects_weak_password(api_client: "TestClient") -> None:
+def test_registration_rejects_weak_password(api_client: TestClient) -> None:
     # Shorter than the 12-char policy floor -> domain ValidationError -> 422 problem envelope.
     r = api_client.post(
         "/v1/auth/register",

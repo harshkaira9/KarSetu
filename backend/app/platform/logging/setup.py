@@ -34,18 +34,14 @@ def clear_correlation_id() -> None:
     _correlation_id.set(None)
 
 
-def _add_correlation_id(
-    _logger: Any, _method: str, event_dict: dict[str, Any]
-) -> dict[str, Any]:
+def _add_correlation_id(_logger: Any, _method: str, event_dict: dict[str, Any]) -> dict[str, Any]:
     cid = _correlation_id.get()
     if cid is not None:
         event_dict.setdefault("correlation_id", cid)
     return event_dict
 
 
-def _redact_processor(
-    _logger: Any, _method: str, event_dict: dict[str, Any]
-) -> dict[str, Any]:
+def _redact_processor(_logger: Any, _method: str, event_dict: dict[str, Any]) -> dict[str, Any]:
     return redact_mapping(event_dict)
 
 

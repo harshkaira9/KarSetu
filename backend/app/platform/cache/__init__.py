@@ -3,4 +3,4 @@
 from app.platform.cache.cache import Cache
 from app.platform.cache.redis_client import check_redis, create_redis_client
 
-__all__ = ["Cache", "create_redis_client", "check_redis"]
+__all__ = ["Cache", "check_redis", "create_redis_client"]

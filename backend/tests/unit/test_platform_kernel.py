@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -30,16 +30,16 @@ pytestmark = pytest.mark.unit
 def test_system_clock_is_utc_aware() -> None:
     now = SystemClock().now()
     assert now.tzinfo is not None
-    assert now.utcoffset() == timezone.utc.utcoffset(None)
+    assert now.utcoffset() == UTC.utcoffset(None)
     assert isinstance(SystemClock(), Clock)  # runtime_checkable Protocol
 
 
 def test_fixed_clock_now_set_and_tick() -> None:
-    clock = FixedClock(datetime(2026, 4, 1, tzinfo=timezone.utc))
-    assert clock.now() == datetime(2026, 4, 1, tzinfo=timezone.utc)
+    clock = FixedClock(datetime(2026, 4, 1, tzinfo=UTC))
+    assert clock.now() == datetime(2026, 4, 1, tzinfo=UTC)
     clock.tick(seconds=90)
-    assert clock.now() == datetime(2026, 4, 1, 0, 1, 30, tzinfo=timezone.utc)
-    clock.set(datetime(2027, 1, 1, tzinfo=timezone.utc))
+    assert clock.now() == datetime(2026, 4, 1, 0, 1, 30, tzinfo=UTC)
+    clock.set(datetime(2027, 1, 1, tzinfo=UTC))
     assert clock.now().year == 2027
 
 
@@ -112,11 +112,11 @@ def test_event_bus_dispatches_wildcard_then_typed_in_order() -> None:
     bus.subscribe_all(lambda e: seen.append(("all", e.name)))
     bus.subscribe(_SampleEvent, lambda e: seen.append(("typed", e.payload)))  # type: ignore[arg-type]
 
-    bus.publish(_SampleEvent(occurred_at=datetime.now(timezone.utc), payload="p"))
+    bus.publish(_SampleEvent(occurred_at=datetime.now(UTC), payload="p"))
     assert seen == [("all", "_SampleEvent"), ("typed", "p")]
 
     bus.clear()
-    bus.publish(_SampleEvent(occurred_at=datetime.now(timezone.utc), payload="q"))
+    bus.publish(_SampleEvent(occurred_at=datetime.now(UTC), payload="q"))
     assert seen == [("all", "_SampleEvent"), ("typed", "p")]  # unchanged after clear
 
 

@@ -11,7 +11,7 @@ display) happens at the presentation edge, never in domain logic.
 
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 from typing import Protocol, runtime_checkable
 
 
@@ -28,7 +28,7 @@ class SystemClock:
     """Production clock backed by the operating system wall clock (UTC)."""
 
     def now(self) -> datetime:
-        return datetime.now(timezone.utc)
+        return datetime.now(UTC)
 
     def today(self) -> date:
         return self.now().date()
@@ -48,7 +48,7 @@ class FixedClock:
     def __init__(self, instant: datetime) -> None:
         if instant.tzinfo is None:
             raise ValueError("FixedClock requires a timezone-aware datetime")
-        self._instant = instant.astimezone(timezone.utc)
+        self._instant = instant.astimezone(UTC)
 
     def now(self) -> datetime:
         return self._instant
@@ -59,10 +59,11 @@ class FixedClock:
     def set(self, instant: datetime) -> None:
         if instant.tzinfo is None:
             raise ValueError("FixedClock requires a timezone-aware datetime")
-        self._instant = instant.astimezone(timezone.utc)
+        self._instant = instant.astimezone(UTC)
 
-    def tick(self, *, seconds: float = 0, minutes: float = 0, hours: float = 0,
-             days: float = 0) -> None:
+    def tick(
+        self, *, seconds: float = 0, minutes: float = 0, hours: float = 0, days: float = 0
+    ) -> None:
         self._instant = self._instant + timedelta(
             seconds=seconds, minutes=minutes, hours=hours, days=days
         )

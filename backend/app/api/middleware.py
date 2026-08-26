@@ -19,9 +19,7 @@ REQUEST_ID_HEADER = "X-Request-ID"
 
 
 class CorrelationIdMiddleware(BaseHTTPMiddleware):
-    async def dispatch(
-        self, request: Request, call_next: RequestResponseEndpoint
-    ) -> Response:
+    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         correlation_id = request.headers.get(REQUEST_ID_HEADER) or new_correlation_id()
         bind_correlation_id(correlation_id)
         request.state.correlation_id = correlation_id

@@ -22,18 +22,14 @@ _logger = get_logger("app.api.errors")
 
 
 def _problem_response(problem: dict[str, Any], status_code: int) -> JSONResponse:
-    return JSONResponse(
-        status_code=status_code, content=problem, media_type=PROBLEM_CONTENT_TYPE
-    )
+    return JSONResponse(status_code=status_code, content=problem, media_type=PROBLEM_CONTENT_TYPE)
 
 
 async def _handle_karsetu_error(_request: Request, exc: KarSetuError) -> JSONResponse:
     return _problem_response(exc.to_problem(), exc.http_status)
 
 
-async def _handle_validation_error(
-    _request: Request, exc: RequestValidationError
-) -> JSONResponse:
+async def _handle_validation_error(_request: Request, exc: RequestValidationError) -> JSONResponse:
     # Reshape FastAPI's validation errors into our ValidationError problem envelope.
     details = {
         ".".join(str(p) for p in err.get("loc", ())): err.get("msg", "invalid")

@@ -13,13 +13,13 @@ from app.platform.errors.errors import (
 )
 
 __all__ = [
-    "KarSetuError",
-    "ValidationError",
-    "NotFoundError",
-    "ConflictError",
     "AuthenticationError",
+    "ConflictError",
+    "InsufficientDataError",
+    "KarSetuError",
+    "NotFoundError",
     "PermissionDeniedError",
     "RateLimitedError",
     "TenantScopeError",
-    "InsufficientDataError",
+    "ValidationError",
 ]

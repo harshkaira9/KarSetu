@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 from sqlalchemy.orm import Session as DbSession
 
@@ -102,7 +102,10 @@ class AuthService:
         self._users.add(user)
         self._db.flush()  # assign PK
         self._audit.record(
-            action="user.registered", target_type="user", target_id=user.id, summary={"email": email}
+            action="user.registered",
+            target_type="user",
+            target_id=user.id,
+            summary={"email": email},
         )
         return user
 
@@ -123,9 +126,7 @@ class AuthService:
             self._password_hasher.hash(password)
             raise AuthenticationError("Invalid credentials")
         if not user.is_active or not self._password_hasher.verify(user.password_hash, password):
-            self._audit.record(
-                action="auth.login_failed", target_type="user", target_id=user.id
-            )
+            self._audit.record(action="auth.login_failed", target_type="user", target_id=user.id)
             raise AuthenticationError("Invalid credentials")
 
         # Opportunistically upgrade the stored hash if parameters have changed.
@@ -136,9 +137,7 @@ class AuthService:
             if totp_code is None:
                 return LoginResult(user=user, session_token=None, mfa_required=True)
             if not self._verify_second_factor(user, totp_code):
-                self._audit.record(
-                    action="auth.mfa_failed", target_type="user", target_id=user.id
-                )
+                self._audit.record(action="auth.mfa_failed", target_type="user", target_id=user.id)
                 raise AuthenticationError("Invalid MFA code")
 
         token = self._issue_session(user, ip_address=ip_address, user_agent=user_agent)
@@ -159,9 +158,7 @@ class AuthService:
         return False
 
     # -- sessions ----------------------------------------------------------------------
-    def _issue_session(
-        self, user: User, *, ip_address: str | None, user_agent: str | None
-    ) -> str:
+    def _issue_session(self, user: User, *, ip_address: str | None, user_agent: str | None) -> str:
         raw_token = sessions_domain.generate_session_token()
         now = self._clock.now()
         record = Session(

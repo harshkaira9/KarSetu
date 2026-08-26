@@ -1,9 +1,10 @@
 """Object storage abstraction.
 
 The application only ever depends on the :class:`ObjectStore` protocol, never on a concrete
-backend. Local dev/test uses MinIO (S3-compatible) via :class:`~app.platform.storage.s3.S3ObjectStore`
-or the in-memory fake; production uses a managed S3-compatible service in an India region.
-MinIO is never used in production (enforced in settings).
+backend. Local dev/test uses MinIO (S3-compatible) via
+:class:`~app.platform.storage.s3.S3ObjectStore` or the in-memory fake; production uses a
+managed S3-compatible service in an India region. MinIO is never used in production
+(enforced in settings).
 
 All objects are private. Sharing happens exclusively through short-lived signed URLs.
 """
@@ -37,7 +38,13 @@ class StoredObject:
 class ObjectStore(Protocol):
     """The storage contract the rest of the app codes against."""
 
-    def put_object(self, key: str, data: bytes, *, content_type: str | None = None) -> None:
+    def put_object(
+        self,
+        key: str,
+        data: bytes,
+        *,
+        content_type: str | None = None,
+    ) -> None:
         """Store ``data`` under ``key`` (overwrites)."""
         ...
 
@@ -54,7 +61,11 @@ class ObjectStore(Protocol):
         ...
 
     def generate_presigned_url(
-        self, key: str, *, expires_in: int | None = None, method: str = "GET"
+        self,
+        key: str,
+        *,
+        expires_in: int | None = None,
+        method: str = "GET",
     ) -> str:
-        """Return a short-lived signed URL for ``key`` (``GET`` to download, ``PUT`` to upload)."""
+        """Return a short-lived signed URL for ``key``."""
         ...

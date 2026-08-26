@@ -9,4 +9,4 @@ from app.auth.infra.models import MfaRecoveryCode, Session, User, UserMfa
 from app.platform.audit.models import AuditLog
 from app.platform.tenancy.sample_models import TenantScopedSample
 
-__all__ = ["AuditLog", "User", "Session", "UserMfa", "MfaRecoveryCode", "TenantScopedSample"]
+__all__ = ["AuditLog", "MfaRecoveryCode", "Session", "TenantScopedSample", "User", "UserMfa"]

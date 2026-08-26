@@ -179,18 +179,28 @@ class Money:
         return f"Money(paise={self.paise})"
 
 
+_INDIAN_LAST_GROUP_SIZE = 3
+_INDIAN_GROUP_SIZE = 2
+
+
 def _group_indian(value: int) -> str:
     """Group an integer using the Indian system: last 3 digits, then groups of 2.
 
     Examples: 1234 -> '1,234'; 1234567 -> '12,34,567'.
     """
     s = str(value)
-    if len(s) <= 3:
+    if len(s) <= _INDIAN_LAST_GROUP_SIZE:
         return s
-    head, tail = s[:-3], s[-3:]
+
+    head, tail = (
+        s[:-_INDIAN_LAST_GROUP_SIZE],
+        s[-_INDIAN_LAST_GROUP_SIZE:],
+    )
     parts: list[str] = []
-    while len(head) > 2:
-        parts.insert(0, head[-2:])
-        head = head[:-2]
+
+    while len(head) > _INDIAN_GROUP_SIZE:
+        parts.insert(0, head[-_INDIAN_GROUP_SIZE:])
+        head = head[:-_INDIAN_GROUP_SIZE]
+
     parts.insert(0, head)
     return ",".join(parts) + "," + tail

@@ -72,13 +72,15 @@ select = [
     "PL",          # pylint subset
 ]
 ignore = [
+    "B008",        # FastAPI Depends() calls are intentionally used in parameter defaults
     "PLR0913",     # too many arguments (acceptable for explicit ctors)
     "S101",        # asserts — allowed in tests (see per-file-ignores)
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "S105", "S106", "PLR2004"]  # asserts + test creds + magic values
+"tests/**" = ["S101", "S105", "S106", "PLR2004"]
 "migrations/**" = ["E402", "F401"]
+"app/platform/config/settings.py" = ["S105"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["app"]
@@ -132,7 +134,7 @@ skip_covered = true
 
 # ---------------------------------------------------------------------------
 # import-linter — module-boundary enforcement
-#   Run with:  lint-imports
+#   Run with: lint-imports
 #   (Static import graph; runs in CI where dependencies are installed.)
 # ---------------------------------------------------------------------------
 [tool.importlinter]

@@ -30,7 +30,7 @@ if TYPE_CHECKING:
 
 
 @pytest.fixture
-def api_client(pg_engine: Engine) -> Iterator["TestClient"]:
+def api_client(pg_engine: Engine) -> Iterator[TestClient]:
     """Yield a ``TestClient`` for a freshly-built app with its lifespan running.
 
     ``pg_engine`` is requested (not used directly) so the migrated database and the RLS role are
