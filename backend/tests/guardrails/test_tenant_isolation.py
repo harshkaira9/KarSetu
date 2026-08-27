@@ -60,9 +60,7 @@ def _rls_session(
                 apply_rls_guc(connection, principal)
 
             if restricted:
-                connection.execute(
-                    text(f"SET LOCAL ROLE {RLS_TEST_ROLE}")
-                )
+                connection.execute(text(f"SET LOCAL ROLE {RLS_TEST_ROLE}"))
 
             yield session
     finally:
@@ -90,6 +88,7 @@ def _seed(
 # Database layer: Row-Level Security
 # --------------------------------------------------------------------------------------------
 
+
 def test_rls_read_isolation(
     session_factory: sessionmaker[Session],
     principal_a: PrincipalContext,
@@ -113,16 +112,12 @@ def test_rls_read_isolation(
     )
 
     with _rls_session(session_factory, principal_a) as session:
-        visible = session.execute(
-            select(TenantScopedSample)
-        ).scalars().all()
+        visible = session.execute(select(TenantScopedSample)).scalars().all()
 
     assert {row.org_id for row in visible} == {org_a}
 
     with _rls_session(session_factory, principal_b) as session:
-        visible = session.execute(
-            select(TenantScopedSample)
-        ).scalars().all()
+        visible = session.execute(select(TenantScopedSample)).scalars().all()
 
     assert {row.org_id for row in visible} == {org_b}
 
@@ -165,9 +160,7 @@ def test_rls_default_deny_without_scope(
 
     # No scope pushed -> current_setting(...) is NULL -> policy matches no rows.
     with _rls_session(session_factory, principal=None) as session:
-        count = session.execute(
-            select(func.count()).select_from(TenantScopedSample)
-        ).scalar_one()
+        count = session.execute(select(func.count()).select_from(TenantScopedSample)).scalar_one()
 
     assert count == 0
 
@@ -175,6 +168,7 @@ def test_rls_default_deny_without_scope(
 # --------------------------------------------------------------------------------------------
 # Application layer: OrgScopedRepository (independent of RLS)
 # --------------------------------------------------------------------------------------------
+
 
 def test_repository_read_isolation(
     session_factory: sessionmaker[Session],

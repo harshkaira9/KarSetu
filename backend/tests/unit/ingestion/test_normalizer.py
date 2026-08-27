@@ -1,4 +1,4 @@
-﻿"""Tests for purchase-register row normalization."""
+"""Tests for purchase-register row normalization."""
 
 from datetime import date
 from decimal import Decimal

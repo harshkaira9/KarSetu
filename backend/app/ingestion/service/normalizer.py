@@ -1,4 +1,4 @@
-﻿"""Convert parsed purchase-register rows into domain objects."""
+"""Convert parsed purchase-register rows into domain objects."""
 
 from __future__ import annotations
 

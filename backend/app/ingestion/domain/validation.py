@@ -1,4 +1,4 @@
-﻿"""Validation rules for normalized purchase-register rows."""
+"""Validation rules for normalized purchase-register rows."""
 
 from __future__ import annotations
 

@@ -2,7 +2,7 @@
 
 Every key is prefixed with a namespace (from settings) so multiple environments or logical
 areas can share a Redis instance without collisions. Values are JSON-serialized. This is a
-cache only — set/get/delete/exists — with no queue or pub/sub surface.
+cache only - set/get/delete/exists - with no queue or pub/sub surface.
 """
 
 from __future__ import annotations
@@ -33,7 +33,11 @@ class Cache:
         raw = self._client.get(self._key(key))
         if raw is None:
             return None
-        return json.loads(raw)
+        if isinstance(raw, bytes):
+            return json.loads(raw)
+        if isinstance(raw, str):
+            return json.loads(raw)
+        raise TypeError(f"Redis cache returned unexpected type: {type(raw).__name__}")
 
     def delete(self, key: str) -> None:
         self._client.delete(self._key(key))

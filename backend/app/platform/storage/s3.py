@@ -1,6 +1,6 @@
 """S3-compatible object store (boto3).
 
-Serves both local MinIO (via ``endpoint_url``) and managed S3-compatible production services —
+Serves both local MinIO (via ``endpoint_url``) and managed S3-compatible production services -
 they speak the same API. Objects are written privately; access is granted only through
 short-lived presigned URLs. Signature v4 is forced for broad compatibility (incl. MinIO and
 India-region S3).
@@ -38,13 +38,33 @@ class S3ObjectStore:
             region_name=region,
             aws_access_key_id=access_key,
             aws_secret_access_key=secret_key,
-            config=Config(signature_version="s3v4", s3={"addressing_style": "path"}),
+            config=Config(
+                signature_version="s3v4",
+                s3={"addressing_style": "path"},
+            ),
         )
 
-    def put_object(self, key: str, data: bytes, *, content_type: str | None = None) -> None:
-        extra = {"ContentType": content_type} if content_type else {}
+    def put_object(
+        self,
+        key: str,
+        data: bytes,
+        *,
+        content_type: str | None = None,
+    ) -> None:
         try:
-            self._client.put_object(Bucket=self._bucket, Key=key, Body=data, **extra)
+            if content_type:
+                self._client.put_object(
+                    Bucket=self._bucket,
+                    Key=key,
+                    Body=data,
+                    ContentType=content_type,
+                )
+            else:
+                self._client.put_object(
+                    Bucket=self._bucket,
+                    Key=key,
+                    Body=data,
+                )
         except ClientError as exc:  # pragma: no cover - network path
             raise ObjectStoreError(f"failed to store object {key!r}") from exc
 
@@ -73,7 +93,11 @@ class S3ObjectStore:
             raise ObjectStoreError(f"failed to delete object {key!r}") from exc
 
     def generate_presigned_url(
-        self, key: str, *, expires_in: int | None = None, method: str = "GET"
+        self,
+        key: str,
+        *,
+        expires_in: int | None = None,
+        method: str = "GET",
     ) -> str:
         operation = "put_object" if method.upper() == "PUT" else "get_object"
         return self._client.generate_presigned_url(

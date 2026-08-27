@@ -22,7 +22,7 @@ class MoneyType(TypeDecorator[Money]):
     """Persist :class:`Money` as ``BIGINT`` paise.
 
     Binds accept a :class:`Money` (preferred) or a raw ``int`` paise; results always come back
-    as :class:`Money`. Floats are rejected — they must never touch money.
+    as :class:`Money`. Floats are rejected - they must never touch money.
     """
 
     impl = BigInteger
@@ -42,4 +42,8 @@ class MoneyType(TypeDecorator[Money]):
     def process_result_value(self, value: object, dialect: Dialect) -> Money | None:
         if value is None:
             return None
-        return Money(int(value))
+        if isinstance(value, int):
+            return Money(value)
+        raise TypeError(
+            f"MoneyType expected int from database, got {type(value).__name__!r}"
+        )

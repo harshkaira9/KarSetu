@@ -139,7 +139,7 @@ skip_covered = true
 # ---------------------------------------------------------------------------
 [tool.importlinter]
 root_package = "app"
-
+include_external_packages = true
 [[tool.importlinter.contracts]]
 name = "top-level layering: api -> auth -> platform (platform is the dependency root)"
 type = "layers"

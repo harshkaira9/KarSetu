@@ -1,4 +1,4 @@
-﻿"""Tests for purchase-register CSV parsing."""
+"""Tests for purchase-register CSV parsing."""
 
 from io import StringIO
 
@@ -33,10 +33,7 @@ def test_read_csv_rows_reports_missing_header() -> None:
 
 
 def test_read_csv_rows_reports_extra_values() -> None:
-    source = StringIO(
-        "GSTIN,Invoice Number\n"
-        "27ABCDE1234F1Z5,INV-001,EXTRA\n"
-    )
+    source = StringIO("GSTIN,Invoice Number\n" "27ABCDE1234F1Z5,INV-001,EXTRA\n")
 
     rows, errors = read_csv_rows(source)
 

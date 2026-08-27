@@ -1,4 +1,4 @@
-﻿"""CSV parsing for purchase-register uploads."""
+"""CSV parsing for purchase-register uploads."""
 
 from __future__ import annotations
 

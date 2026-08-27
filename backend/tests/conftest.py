@@ -45,10 +45,7 @@ RLS_TEST_ROLE = "karsetu_rls_test"
 def _database_url_or_skip() -> str:
     url = os.environ.get("DATABASE_URL")
     if not url:
-        pytest.skip(
-            "DATABASE_URL not set — skipping DB-backed "
-            "(integration/guardrail) tests"
-        )
+        pytest.skip("DATABASE_URL not set — skipping DB-backed " "(integration/guardrail) tests")
     return url
 
 
@@ -76,8 +73,8 @@ def _ensure_rls_test_role(engine: Engine) -> None:
     # as normal SQL parameters.
     with engine.begin() as conn:
         conn.execute(
-    text(
-        f"""
+            text(
+                f"""
                 DO $$
                 BEGIN
                     IF NOT EXISTS (
@@ -92,9 +89,7 @@ def _ensure_rls_test_role(engine: Engine) -> None:
             )
         )
 
-        conn.execute(
-            text(f"GRANT USAGE ON SCHEMA public TO {RLS_TEST_ROLE}")
-        )
+        conn.execute(text(f"GRANT USAGE ON SCHEMA public TO {RLS_TEST_ROLE}"))
 
         conn.execute(
             text(
@@ -109,9 +104,7 @@ def _ensure_rls_test_role(engine: Engine) -> None:
     # Superusers don't need it, so this is best-effort.
     try:
         with engine.begin() as conn:
-            conn.execute(
-                text(f"GRANT {RLS_TEST_ROLE} TO CURRENT_USER")
-            )
+            conn.execute(text(f"GRANT {RLS_TEST_ROLE} TO CURRENT_USER"))
     except Exception:
         logging.getLogger(__name__).debug(
             "Could not grant RLS test role to current user; continuing."
@@ -150,30 +143,19 @@ def _clean_db_tables(
     ``audit_logs`` append-only, so it is safe cleanup here while the trigger
     still blocks ordinary DELETEs.
     """
-    if (
-        "pg_engine" not in request.fixturenames
-        and "session_factory" not in request.fixturenames
-    ):
+    if "pg_engine" not in request.fixturenames and "session_factory" not in request.fixturenames:
         yield
         return
 
     engine: Engine = request.getfixturevalue("pg_engine")
 
     with engine.begin() as conn:
-        conn.execute(
-            text(
-                "TRUNCATE TABLE tenant_samples, audit_logs, users CASCADE"
-            )
-        )
+        conn.execute(text("TRUNCATE TABLE tenant_samples, audit_logs, users CASCADE"))
 
     yield
 
     with engine.begin() as conn:
-        conn.execute(
-            text(
-                "TRUNCATE TABLE tenant_samples, audit_logs, users CASCADE"
-            )
-        )
+        conn.execute(text("TRUNCATE TABLE tenant_samples, audit_logs, users CASCADE"))
 
 
 @pytest.fixture

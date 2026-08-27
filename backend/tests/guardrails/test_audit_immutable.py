@@ -43,9 +43,7 @@ def test_audit_insert_is_allowed(session_factory: sessionmaker[Session]) -> None
     _insert_one(session_factory)
 
     with global_transaction(session_factory) as session:
-        count = session.execute(
-            select(func.count()).select_from(AuditLog)
-        ).scalar_one()
+        count = session.execute(select(func.count()).select_from(AuditLog)).scalar_one()
 
     assert count == 1
 
@@ -81,8 +79,6 @@ def test_audit_delete_is_rejected(session_factory: sessionmaker[Session]) -> Non
 
     # And the row is still there.
     with global_transaction(session_factory) as session:
-        count = session.execute(
-            select(func.count()).select_from(AuditLog)
-        ).scalar_one()
+        count = session.execute(select(func.count()).select_from(AuditLog)).scalar_one()
 
     assert count == 1
