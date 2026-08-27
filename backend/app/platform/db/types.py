@@ -44,6 +44,4 @@ class MoneyType(TypeDecorator[Money]):
             return None
         if isinstance(value, int):
             return Money(value)
-        raise TypeError(
-            f"MoneyType expected int from database, got {type(value).__name__!r}"
-        )
+        raise TypeError(f"MoneyType expected int from database, got {type(value).__name__!r}")
