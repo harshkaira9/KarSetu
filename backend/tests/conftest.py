@@ -95,7 +95,8 @@ def _ensure_rls_test_role(engine: Engine) -> None:
             text(
                 f"""
                 GRANT SELECT, INSERT, UPDATE, DELETE
-                ON tenant_samples TO {RLS_TEST_ROLE}
+                ON tenant_samples, organizations, organization_memberships, gst_registrations
+                TO {RLS_TEST_ROLE}
                 """
             )
         )
@@ -150,12 +151,22 @@ def _clean_db_tables(
     engine: Engine = request.getfixturevalue("pg_engine")
 
     with engine.begin() as conn:
-        conn.execute(text("TRUNCATE TABLE tenant_samples, audit_logs, users CASCADE"))
+        conn.execute(
+            text(
+                "TRUNCATE TABLE gst_registrations, organization_memberships, organizations, "
+                "tenant_samples, audit_logs, users CASCADE"
+            )
+        )
 
     yield
 
     with engine.begin() as conn:
-        conn.execute(text("TRUNCATE TABLE tenant_samples, audit_logs, users CASCADE"))
+        conn.execute(
+            text(
+                "TRUNCATE TABLE gst_registrations, organization_memberships, organizations, "
+                "tenant_samples, audit_logs, users CASCADE"
+            )
+        )
 
 
 @pytest.fixture
