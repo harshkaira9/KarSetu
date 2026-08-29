@@ -95,7 +95,8 @@ def _ensure_rls_test_role(engine: Engine) -> None:
             text(
                 f"""
                 GRANT SELECT, INSERT, UPDATE, DELETE
-                ON tenant_samples, organizations, organization_memberships, gst_registrations
+                ON tenant_samples, organizations, organization_memberships, gst_registrations,
+                invoices, invoice_line_items
                 TO {RLS_TEST_ROLE}
                 """
             )
@@ -153,8 +154,8 @@ def _clean_db_tables(
     with engine.begin() as conn:
         conn.execute(
             text(
-                "TRUNCATE TABLE gst_registrations, organization_memberships, organizations, "
-                "tenant_samples, audit_logs, users CASCADE"
+                "TRUNCATE TABLE invoice_line_items, invoices, gst_registrations, "
+                "organization_memberships, organizations, tenant_samples, audit_logs, users CASCADE"
             )
         )
 
@@ -163,8 +164,8 @@ def _clean_db_tables(
     with engine.begin() as conn:
         conn.execute(
             text(
-                "TRUNCATE TABLE gst_registrations, organization_memberships, organizations, "
-                "tenant_samples, audit_logs, users CASCADE"
+                "TRUNCATE TABLE invoice_line_items, invoices, gst_registrations, "
+                "organization_memberships, organizations, tenant_samples, audit_logs, users CASCADE"
             )
         )
 
